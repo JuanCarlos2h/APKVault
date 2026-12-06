@@ -1,0 +1,6 @@
+{
+  "name": "APKVault",
+  "description": "Plataforma segura y privada para distribuir archivos APK mediante enlaces de descarga directa protegidos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
