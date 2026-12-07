@@ -23,15 +23,16 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const refreshAuthStatus = useCallback(async () => {
+  const refreshAuthStatus = useCallback(async (bearer?: string | null) => {
     setAuthLoading(true);
     try {
       const res = await fetch('/api/auth/status', {
-        headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : undefined,
+        cache: 'no-store',
+        headers: bearer ? { Authorization: `Bearer ${bearer}` } : undefined,
       });
       const data = (await res.json()) as AuthStatusResponse;
       setAuthStatus(data);
-      if (!data.authenticated && adminToken) {
+      if (!data.authenticated && bearer) {
         setAdminToken(null);
       }
     } catch {
@@ -39,11 +40,11 @@ export default function App() {
     } finally {
       setAuthLoading(false);
     }
-  }, [adminToken]);
+  }, []);
 
   useEffect(() => {
     if (!publicToken) {
-      void refreshAuthStatus();
+      void refreshAuthStatus(null);
     } else {
       setAuthLoading(false);
     }

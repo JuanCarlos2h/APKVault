@@ -192,10 +192,18 @@ function extractBearerToken(req: Request): string | null {
 }
 
 function getEnvPasscode(): string {
-  return (process.env.ADMIN_PASSCODE || '').trim();
+  const raw = (process.env.ADMIN_PASSCODE || '').trim();
+  if (
+    raw.length >= 2 &&
+    ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'")))
+  ) {
+    return raw.slice(1, -1).trim();
+  }
+  return raw;
 }
 
 function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+  res.setHeader('Cache-Control', 'no-store');
   const token = extractBearerToken(req);
   if (!token) {
     res.status(401).json({ error: 'Sesión requerida. Inicia sesión como administrador.' });
@@ -422,6 +430,7 @@ async function startServer() {
 
   // --- AUTH ROUTES ---
   app.get('/api/auth/status', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const store = readStore();
     const envPass = getEnvPasscode();
     const usesEnvPasscode = envPass.length > 0;
@@ -439,6 +448,7 @@ async function startServer() {
   });
 
   app.post('/api/auth/setup', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const envPass = getEnvPasscode();
     const store = readStore();
     if (envPass.length > 0 || store.adminPasswordHash) {
@@ -458,6 +468,7 @@ async function startServer() {
   });
 
   app.post('/api/auth/login', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     if (!password) {
       res.status(400).json({ error: 'Introduce tu contraseña de administrador.' });
@@ -469,7 +480,9 @@ async function startServer() {
 
     let valid = false;
     if (envPass.length > 0) {
-      valid = safeEqualStrings(password, envPass);
+      valid =
+        safeEqualStrings(password, envPass) ||
+        safeEqualStrings(password.trim(), envPass);
     } else if (store.adminPasswordHash) {
       valid = verifySecret(password, store.adminPasswordHash);
     } else {
@@ -478,7 +491,12 @@ async function startServer() {
     }
 
     if (!valid) {
-      res.status(401).json({ error: 'Contraseña incorrecta.' });
+      res.status(401).json({
+        error:
+          envPass.length > 0
+            ? 'Contraseña incorrecta. Verifica la clave exacta configurada en ADMIN_PASSCODE.'
+            : 'Contraseña incorrecta.',
+      });
       return;
     }
 
