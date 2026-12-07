@@ -1,0 +1,17 @@
+services:
+  apkvault:
+    build: .
+    container_name: apkvault
+    restart: unless-stopped
+    ports:
+      - "3080:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      # Opcional: define tu clave aqui usando el panel .env de Dockge.
+      # Si la dejas vacia, podras crearla desde la web en el primer inicio.
+      - ADMIN_PASSCODE=${ADMIN_PASSCODE:-}
+      - SESSION_SECRET=${SESSION_SECRET:-}
+    volumes:
+      # Guarda aqui tus APKs subidos, enlaces y configuracion de forma persistente
+      - ./data:/app/data
